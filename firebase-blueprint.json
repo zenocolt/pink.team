@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "ParadeRegistration": {
+      "title": "ParadeRegistration",
+      "description": "ข้อมูลผู้สมัครเดินขบวนพาเหรดสีชมพู",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "รหัสเอกสารผู้สมัคร"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^PK-[A-Z0-9]{4,12}$",
+          "description": "รหัสอ้างอิงผู้สมัคร"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID ของผู้ใช้ที่ส่งใบสมัคร"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "อีเมลบัญชี Google ของผู้สมัคร"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "ชื่อ-นามสกุลผู้สมัคร"
+        },
+        "classLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "ชั้นปีที่กำลังศึกษา"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "แผนกวิชาหรือสายการเรียน"
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "น้ำหนัก (กิโลกรัม)"
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "ส่วนสูง (เซนติเมตร)"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 10,
+          "pattern": "^0[0-9]{8,9}$",
+          "description": "เบอร์โทรศัพท์สำหรับติดต่อประสานงาน"
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 200,
+          "pattern": "^/api/uploads/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$",
+          "description": "URL ภาพถ่ายผู้สมัครที่อัปโหลดแล้ว"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "fitted"],
+          "description": "สถานะการตรวจสอบใบสมัคร"
+        },
+        "coordinatorNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "บันทึกจากฝ่ายประสานงาน"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "เวลาที่สร้างใบสมัคร (Server Timestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "เวลาที่อัปเดตล่าสุด (Server Timestamp)"
+        }
+      },
+      "required": [
+        "id",
+        "referenceCode",
+        "ownerId",
+        "ownerEmail",
+        "fullName",
+        "classLevel",
+        "department",
+        "weightKg",
+        "heightCm",
+        "phone",
+        "photoUrl",
+        "status",
+        "coordinatorNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "ผู้ดูแลระบบฝ่ายประสานงานขบวนพาเหรด",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID ของผู้ดูแลระบบ"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "อีเมลผู้ดูแลระบบ"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "เวลาที่เพิ่มสิทธิ์"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/registrations/{registrationId}": {
+      "schema": {
+        "$ref": "#/entities/ParadeRegistration"
+      },
+      "description": "ข้อมูลใบสมัครเดินขบวนพาเหรดสีชมพูแต่ละรายการ"
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "รายชื่อผู้ดูแลระบบและฝ่ายประสานงาน"
+    }
+  }
+}

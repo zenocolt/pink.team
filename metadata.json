@@ -1,0 +1,6 @@
+{
+  "name": "ระบบรับสมัครเดินขบวนพาเหรดสีชมพู",
+  "description": "ระบบลงทะเบียนสมัครเดินขบวนพาเหรดสีชมพู เก็บข้อมูลชื่อ ชั้น แผนก น้ำหนัก ส่วนสูง เบอร์โทรศัพท์ติดต่อประสานงาน และแนบภาพถ่าย",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

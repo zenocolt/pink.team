@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == '10natnicha2com58@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidParadeRegistration(data, registrationId) {
+      return data.keys().hasAll([
+          'id',
+          'referenceCode',
+          'ownerId',
+          'ownerEmail',
+          'fullName',
+          'classLevel',
+          'department',
+          'weightKg',
+          'heightCm',
+          'phone',
+          'photoUrl',
+          'status',
+          'coordinatorNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'referenceCode',
+          'ownerId',
+          'ownerEmail',
+          'fullName',
+          'classLevel',
+          'department',
+          'weightKg',
+          'heightCm',
+          'phone',
+          'photoUrl',
+          'status',
+          'coordinatorNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == registrationId
+        && isValidId(data.id)
+        && data.referenceCode is string
+        && data.referenceCode.size() >= 4
+        && data.referenceCode.size() <= 20
+        && data.referenceCode.matches('^PK-[A-Z0-9]{4,12}$')
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerEmail is string
+        && data.ownerEmail.size() >= 3
+        && data.ownerEmail.size() <= 160
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.classLevel is string
+        && data.classLevel.size() >= 1
+        && data.classLevel.size() <= 60
+        && data.department is string
+        && data.department.size() >= 1
+        && data.department.size() <= 80
+        && data.weightKg is number
+        && data.weightKg >= 25
+        && data.weightKg <= 220
+        && data.heightCm is number
+        && data.heightCm >= 100
+        && data.heightCm <= 230
+        && data.phone is string
+        && data.phone.size() >= 9
+        && data.phone.size() <= 10
+        && data.phone.matches('^0[0-9]{8,9}$')
+        && data.photoUrl is string
+        && data.photoUrl.size() >= 15
+        && data.photoUrl.size() <= 200
+        && data.photoUrl.matches('^/api/uploads/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp)$')
+        && data.status is string
+        && data.status in ['pending', 'approved', 'fitted']
+        && data.coordinatorNote is string
+        && data.coordinatorNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid is string
+        && data.uid == adminId
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    match /registrations/{registrationId} {
+      // PII Isolation: Only owner or verified admin can read
+      allow get: if isValidId(registrationId) && isSignedIn() && (
+        isAdmin() || existing().ownerId == request.auth.uid
+      );
+
+      // Query Enforcer without DB lookups inside allow list (Cost-Optimization Clause)
+      allow list: if isSignedIn() && (
+        isBootstrappedAdmin() || resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isValidId(registrationId)
+        && isSignedIn()
+        && isValidParadeRegistration(incoming(), registrationId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().ownerEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && incoming().coordinatorNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidParadeRegistration(incoming(), registrationId)
+        && isValidId(registrationId)
+        && isSignedIn()
+        && incoming().id == existing().id
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'coordinatorNote',
+            'updatedAt'
+          ])) ||
+          (existing().ownerId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'pending'
+            && incoming().coordinatorNote == existing().coordinatorNote
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName',
+              'classLevel',
+              'department',
+              'weightKg',
+              'heightCm',
+              'phone',
+              'photoUrl',
+              'updatedAt'
+            ]))
+        );
+
+      allow delete: if isValidId(registrationId) && isSignedIn() && (
+        isAdmin() || (existing().ownerId == request.auth.uid && existing().status == 'pending')
+      );
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (
+        isBootstrappedAdmin() || request.auth.uid == adminId
+      );
+      allow list: if false;
+      allow create: if isValidId(adminId)
+        && isBootstrappedAdmin()
+        && isValidAdminUser(incoming(), adminId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin();
+    }
+  }
+}
